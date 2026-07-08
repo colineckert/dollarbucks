@@ -37,16 +37,3 @@ npm run ios      # iOS simulator / Expo Go
 npm test         # unit tests (date + bucks math)
 npm run lint
 ```
-
-## Deploy to Vercel
-
-[vercel.json](vercel.json) holds the build command, output directory, and an
-SPA rewrite so deep links like `/kid/abc` resolve.
-
-1. Push this repo to GitHub.
-2. Import it at [vercel.com/new](https://vercel.com/new) (framework preset: **Other**).
-3. Every push to the default branch deploys automatically.
-
-The app is served at **dollarbucks.colineckert.dev**: in the Vercel project,
-Settings → Domains → add `dollarbucks.colineckert.dev` (DNS is handled
-automatically since the domain is in the same Vercel account).
