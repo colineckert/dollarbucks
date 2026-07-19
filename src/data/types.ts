@@ -41,6 +41,8 @@ export interface Repo {
   listKids(): Promise<Kid[]>;
   getKid(id: string): Promise<Kid | null>;
   createKid(name: string, avatar: string): Promise<Kid>;
+  /** Remove a kid and all their history (week plans, day lists, completions). */
+  deleteKid(id: string): Promise<void>;
 
   getWeekPlan(kidId: string, weekStart: string): Promise<WeekPlan | null>;
   setWeekPlanChores(kidId: string, weekStart: string, choreIds: string[]): Promise<void>;

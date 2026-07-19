@@ -57,6 +57,16 @@ export function createRepo(): Repo {
       return kid;
     },
 
+    async deleteKid(id) {
+      doc.kids = doc.kids.filter((kid) => kid.id !== id);
+      for (const map of [doc.weekPlans, doc.dayLists, doc.completions]) {
+        for (const key of Object.keys(map)) {
+          if (key.startsWith(`${id}|`)) delete map[key];
+        }
+      }
+      save();
+    },
+
     async getWeekPlan(kidId, weekStart) {
       return doc.weekPlans[k(kidId, weekStart)] ?? null;
     },

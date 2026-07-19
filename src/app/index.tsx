@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { BigButton } from '@/components/big-button';
@@ -12,11 +12,15 @@ import { colors, radius, roundedFont, spacing } from '@/theme';
 export default function KidSelectScreen() {
   const repo = useRepo();
   const router = useRouter();
-  const { data: kids } = useFocusData(useCallback(() => repo.listKids(), [repo]));
+  const { data: kids, reload } = useFocusData(useCallback(() => repo.listKids(), [repo]));
 
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
   const [avatar, setAvatar] = useState<string | null>(null);
+  const [managing, setManaging] = useState(false);
+  const [armedId, setArmedId] = useState<string | null>(null);
+  const armTimer = useRef<ReturnType<typeof setTimeout>>(null);
+  useEffect(() => () => clearTimeout(armTimer.current ?? undefined), []);
 
   if (!kids) return null;
   const showCreate = creating || kids.length === 0;
@@ -28,6 +32,18 @@ export default function KidSelectScreen() {
     setName('');
     setAvatar(null);
     router.push(`/kid/${kid.id}`);
+  }
+
+  async function removeKid(kidId: string) {
+    clearTimeout(armTimer.current ?? undefined);
+    if (armedId !== kidId) {
+      setArmedId(kidId);
+      armTimer.current = setTimeout(() => setArmedId(null), 3000);
+      return;
+    }
+    setArmedId(null);
+    await repo.deleteKid(kidId);
+    await reload();
   }
 
   return (
@@ -44,11 +60,33 @@ export default function KidSelectScreen() {
             {kids.map((kid) => (
               <Pressable
                 key={kid.id}
-                onPress={() => router.push(`/kid/${kid.id}`)}
-                style={({ pressed }) => [styles.kidCard, pressed && styles.pressed]}
+                onPress={managing ? undefined : () => router.push(`/kid/${kid.id}`)}
+                style={({ pressed }) => [
+                  styles.kidCard,
+                  pressed && !managing && styles.pressed,
+                ]}
               >
                 <Text style={styles.kidAvatar}>{kid.avatar}</Text>
                 <Text style={styles.kidName}>{kid.name}</Text>
+                {managing && (
+                  <Pressable
+                    onPress={() => removeKid(kid.id)}
+                    hitSlop={8}
+                    style={[
+                      styles.removePill,
+                      armedId === kid.id && styles.removePillArmed,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.removePillText,
+                        armedId === kid.id && styles.removePillTextArmed,
+                      ]}
+                    >
+                      {armedId === kid.id ? 'Tap again to remove!' : '✕ Remove'}
+                    </Text>
+                  </Pressable>
+                )}
               </Pressable>
             ))}
           </View>
@@ -99,6 +137,20 @@ export default function KidSelectScreen() {
           style={({ pressed }) => [styles.addCard, pressed && styles.pressed]}
         >
           <Text style={styles.addCardText}>＋ Add a kid</Text>
+        </Pressable>
+      )}
+
+      {kids.length > 0 && (
+        <Pressable
+          onPress={() => {
+            setManaging((m) => !m);
+            setArmedId(null);
+          }}
+          hitSlop={8}
+        >
+          <Text style={styles.manageLink}>
+            {managing ? 'Done managing' : '🧹 Manage kids'}
+          </Text>
         </Pressable>
       )}
     </Screen>
@@ -155,6 +207,32 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '800',
     color: colors.text,
+    fontFamily: roundedFont,
+  },
+  removePill: {
+    marginTop: spacing.xs,
+    backgroundColor: colors.dangerSoft,
+    borderRadius: radius.lg,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.md,
+  },
+  removePillArmed: {
+    backgroundColor: colors.danger,
+  },
+  removePillText: {
+    color: colors.danger,
+    fontSize: 13,
+    fontWeight: '800',
+    fontFamily: roundedFont,
+  },
+  removePillTextArmed: {
+    color: '#FFFFFF',
+  },
+  manageLink: {
+    textAlign: 'center',
+    color: colors.subtle,
+    fontWeight: '700',
+    padding: spacing.sm,
     fontFamily: roundedFont,
   },
   createCard: {

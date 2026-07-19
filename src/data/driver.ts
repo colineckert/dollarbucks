@@ -85,6 +85,15 @@ export function createRepo(): Repo {
       return kid;
     },
 
+    async deleteKid(id) {
+      await db.withTransactionAsync(async () => {
+        await db.runAsync('DELETE FROM completions WHERE kid_id = ?', [id]);
+        await db.runAsync('DELETE FROM day_lists WHERE kid_id = ?', [id]);
+        await db.runAsync('DELETE FROM week_plans WHERE kid_id = ?', [id]);
+        await db.runAsync('DELETE FROM kids WHERE id = ?', [id]);
+      });
+    },
+
     async getWeekPlan(kidId, weekStart) {
       const r = await db.getFirstAsync<{
         chore_ids: string;
